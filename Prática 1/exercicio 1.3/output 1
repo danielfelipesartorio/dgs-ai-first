@@ -1,0 +1,23 @@
+Tudo funcionando. O pipeline recuperou corretamente o Documento 1 (POL-001, seção 3.1 — prazo de 7 dias úteis) com 72% de relevância, e inclusive já detectou a contradição dos prazos de frete entre v1 e v2.
+
+Aqui está o que foi criado em exercicio 1.3/:
+
+Arquivo	Responsabilidade
+ingestao.py	Lê os 5 MDs, chunka, gera embeddings e persiste no ChromaDB
+busca.py	Recebe pergunta → embedding → top-N chunks com score
+montagem_prompt.py	Recebe chunks + pergunta → prompt {system, user} pronto para o LLM
+rag_pipeline.py	Demo end-to-end das 3 etapas com exemplos de perguntas
+requirements.txt	chromadb + sentence-transformers
+Estratégia de chunking — justificativa:
+
+Seção-por-seção (header-based): os documentos são markdown estruturado com ## e ### que delimitam tópicos coerentes (ex: "Prazo geral", "Multiplicadores regionais"). Dividir por seção evita cortar no meio de uma regra de negócio ou de uma tabela.
+Sliding window com 20% de overlap como fallback para seções longas (> 800 chars): garante que o contexto não se perca nas bordas dos sub-chunks.
+Metadados por chunk: doc_id, source, section, chunk_index — permitem rastrear a origem na resposta final e detectar contradições entre documentos (como já aconteceu ao vivo: PROC-042 v1 vs v2 apareceram como Documentos 2 e 3 na busca).
+Para rodar:
+
+
+cd "Prática 1/exercicio 1.3"
+pip3 install -r requirements.txt
+python3 ingestao.py        # só precisa rodar uma vez
+python3 montagem_prompt.py # testa busca + prompt
+python3 rag_pipeline.py    # demo completo com 4 perguntas
